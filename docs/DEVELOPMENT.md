@@ -41,6 +41,6 @@ docker compose up -d
 ## Portas padrão
 
 - `apps/web`: `http://localhost:3000`
-- `apps/api`: `http://localhost:3001` (`/health`)
+- `apps/api`: `http://localhost:3002` (`/health`)
 - `apps/game-overlay`: `http://localhost:5173`
-- PostgreSQL: `localhost:5432`
+- PostgreSQL: `localhost:5433`

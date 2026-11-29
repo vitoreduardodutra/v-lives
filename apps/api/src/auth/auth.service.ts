@@ -121,7 +121,7 @@ export class AuthService {
         "code" in error &&
         error.code === "P2002"
       ) {
-        throw new ConflictException("Este e-mail j? est? cadastrado.");
+        throw new ConflictException("Este e-mail já está cadastrado.");
       }
 
       throw error;

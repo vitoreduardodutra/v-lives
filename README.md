@@ -95,7 +95,7 @@ pnpm dev
 Endereços padrão em desenvolvimento:
 
 - **Painel Web:** `http://localhost:3000`
-- **Backend API (Health Check):** `http://localhost:3001/health`
+- **Backend API (Health Check):** `http://localhost:3002/health`
 - **Game Overlay:** `http://localhost:5173`
 
 ### Build de produção

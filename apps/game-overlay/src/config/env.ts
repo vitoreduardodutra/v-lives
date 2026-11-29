@@ -2,8 +2,8 @@ import { APP_NAME, parseEnv } from "@vlives/shared";
 import { z } from "zod";
 
 const overlayEnvSchema = z.object({
-  VITE_API_URL: z.string().url().default("http://localhost:3001"),
-  VITE_WS_URL: z.string().url().default("http://localhost:3001"),
+  VITE_API_URL: z.string().url().default("http://localhost:3002"),
+  VITE_WS_URL: z.string().url().default("http://localhost:3002"),
 });
 
 export function getOverlayEnv() {
