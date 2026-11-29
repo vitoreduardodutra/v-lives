@@ -15,7 +15,7 @@ describe("HealthController", () => {
   it("parses default API environment in test mode", () => {
     const env = loadApiEnv({ NODE_ENV: "test" });
 
-    expect(env.API_PORT).toBe(3001);
+    expect(env.API_PORT).toBe(3002);
     expect(env.NODE_ENV).toBe("test");
   });
 

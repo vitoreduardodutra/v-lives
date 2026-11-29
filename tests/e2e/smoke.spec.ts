@@ -2,7 +2,7 @@
 
 test.describe("V-Lives Fase 0 - Smoke E2E", () => {
   test("backend /health responde com status ok", async ({ request }) => {
-    const response = await request.get("http://localhost:3001/health");
+    const response = await request.get("http://localhost:3002/health");
     expect(response.ok()).toBe(true);
 
     const body = (await response.json()) as { status: string; service: string };

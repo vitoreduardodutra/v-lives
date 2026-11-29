@@ -19,7 +19,7 @@ export default defineConfig({
   webServer: [
     {
       command: "pnpm --filter @vlives/api start",
-      url: "http://localhost:3001/health",
+      url: "http://localhost:3002/health",
       reuseExistingServer: !process.env["CI"],
       timeout: 60_000,
     },

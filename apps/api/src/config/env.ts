@@ -4,7 +4,7 @@ import { z } from "zod";
 export const apiEnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-    API_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+    API_PORT: z.coerce.number().int().min(1).max(65535).default(3002),
     API_CORS_ORIGIN: z.string().default("http://localhost:3000,http://localhost:5173"),
     DATABASE_URL: z.string().optional(),
     SESSION_SECRET: z
