@@ -7,10 +7,7 @@ import { fileURLToPath } from "node:url";
 import { AppModule } from "./app.module.js";
 import { loadApiEnv } from "./config/env.js";
 
-const rootEnvPath = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  "../../../.env",
-);
+const rootEnvPath = resolve(dirname(fileURLToPath(import.meta.url)), "../../../.env");
 
 config({ path: rootEnvPath });
 
@@ -21,7 +18,7 @@ async function bootstrap(): Promise<void> {
   app.use(cookieParser());
 
   app.enableCors({
-    origin: env.API_CORS_ORIGIN.split(",").map((origin) => origin.trim()),
+    origin: env.API_CORS_ORIGIN,
     credentials: true,
   });
 

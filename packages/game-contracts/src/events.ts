@@ -36,10 +36,7 @@ export const healthPingAckSchema = z.object({
 export type HealthPingAck = z.infer<typeof healthPingAckSchema>;
 
 export interface ClientToServerEvents {
-  "overlay:join": (
-    payload: OverlayJoinPayload,
-    callback: (ack: OverlayJoinAck) => void,
-  ) => void;
+  "overlay:join": (payload: OverlayJoinPayload, callback: (ack: OverlayJoinAck) => void) => void;
   "health:ping": (callback: (ack: HealthPingAck) => void) => void;
 }
 

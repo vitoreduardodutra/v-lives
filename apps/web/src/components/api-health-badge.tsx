@@ -2,35 +2,37 @@
 
 import { Badge, Button } from "@vlives/ui";
 import { useCallback, useEffect, useState } from "react";
-
-interface ApiHealthBadgeProps {
-  apiUrl: string;
-}
+import { apiRequest } from "@/lib/api/client";
+import { apiHealthResponseSchema } from "@/lib/api/schemas";
 
 type ConnectionState = "checking" | "online" | "offline";
 
-async function fetchHealthStatus(apiUrl: string): Promise<ConnectionState> {
+async function fetchHealthStatus(): Promise<ConnectionState> {
   try {
-    const response = await fetch(`${apiUrl}/health`, { cache: "no-store" });
-    return response.ok ? "online" : "offline";
+    await apiRequest("/health", {
+      cache: "no-store",
+      schema: apiHealthResponseSchema,
+    });
+
+    return "online";
   } catch {
     return "offline";
   }
 }
 
-export function ApiHealthBadge({ apiUrl }: ApiHealthBadgeProps) {
+export function ApiHealthBadge() {
   const [state, setState] = useState<ConnectionState>("checking");
 
   const handleRefresh = useCallback(async () => {
     setState("checking");
-    const nextState = await fetchHealthStatus(apiUrl);
+    const nextState = await fetchHealthStatus();
     setState(nextState);
-  }, [apiUrl]);
+  }, []);
 
   useEffect(() => {
     let active = true;
 
-    void fetchHealthStatus(apiUrl).then((nextState) => {
+    void fetchHealthStatus().then((nextState) => {
       if (active) {
         setState(nextState);
       }
@@ -39,7 +41,7 @@ export function ApiHealthBadge({ apiUrl }: ApiHealthBadgeProps) {
     return () => {
       active = false;
     };
-  }, [apiUrl]);
+  }, []);
 
   return (
     <div className="flex items-center gap-3">

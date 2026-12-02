@@ -9,10 +9,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { z } from "zod";
 import { PrismaService } from "../database/prisma.service.js";
 import { loadApiEnv } from "../config/env.js";
-import {
-  SESSION_MAX_AGE_MS,
-  type AuthenticatedUser,
-} from "./auth.types.js";
+import { SESSION_MAX_AGE_MS, type AuthenticatedUser } from "./auth.types.js";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
@@ -25,10 +22,7 @@ const loginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
-function validateInput<T>(
-  schema: z.ZodType<T>,
-  input: unknown,
-): T {
+function validateInput<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
 
   if (!result.success) {
@@ -94,11 +88,7 @@ export class AuthService {
           },
         });
 
-        const token = await this.signSessionToken(
-          user.id,
-          session.id,
-          expiresAt,
-        );
+        const token = await this.signSessionToken(user.id, session.id, expiresAt);
 
         return { user, token };
       });
@@ -154,10 +144,7 @@ export class AuthService {
       throw new UnauthorizedException("E-mail ou senha inválidos.");
     }
 
-    const passwordMatches = await argon2.verify(
-      account.passwordHash,
-      data.password,
-    );
+    const passwordMatches = await argon2.verify(account.passwordHash, data.password);
 
     if (!passwordMatches) {
       throw new UnauthorizedException("E-mail ou senha inválidos.");
@@ -183,10 +170,7 @@ export class AuthService {
         algorithms: ["HS256"],
       });
 
-      if (
-        typeof result.payload.sub !== "string" ||
-        typeof result.payload.jti !== "string"
-      ) {
+      if (typeof result.payload.sub !== "string" || typeof result.payload.jti !== "string") {
         return null;
       }
 
@@ -223,29 +207,32 @@ export class AuthService {
       return;
     }
 
+    let sessionId: string;
+
     try {
       const result = await jwtVerify(token, this.secret, {
         algorithms: ["HS256"],
       });
 
-      const sessionId = result.payload.jti;
-
-      if (typeof sessionId !== "string") {
+      if (typeof result.payload.jti !== "string") {
         return;
       }
 
-      await this.prisma.session.updateMany({
-        where: {
-          id: sessionId,
-          revokedAt: null,
-        },
-        data: {
-          revokedAt: new Date(),
-        },
-      });
+      sessionId = result.payload.jti;
     } catch {
       // Tokens inválidos ou expirados não impedem a limpeza do cookie.
+      return;
     }
+
+    await this.prisma.session.updateMany({
+      where: {
+        id: sessionId,
+        revokedAt: null,
+      },
+      data: {
+        revokedAt: new Date(),
+      },
+    });
   }
 
   private async createSessionToken(userId: string): Promise<string> {

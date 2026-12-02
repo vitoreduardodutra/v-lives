@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { APP_NAME, err, ok, parseEnv } from "./index.js";
+import { APP_NAME, asSessionId, asViewerId, err, ok, parseEnv } from "./index.js";
 
 describe("@vlives/shared", () => {
   it("exposes platform constants", () => {
@@ -23,5 +23,9 @@ describe("@vlives/shared", () => {
 
     expect(success).toEqual({ ok: true, value: 42 });
     expect(failure).toEqual({ ok: false, error: "failed" });
+  });
+  it("creates branded session and viewer identifiers", () => {
+    expect(asSessionId("session-123")).toBe("session-123");
+    expect(asViewerId("viewer-456")).toBe("viewer-456");
   });
 });

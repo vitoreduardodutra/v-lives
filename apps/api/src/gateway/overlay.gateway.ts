@@ -1,4 +1,5 @@
-﻿import {
+import type { IncomingMessage } from "node:http";
+import {
   ConnectedSocket,
   MessageBody,
   SubscribeMessage,
@@ -14,12 +15,27 @@ import {
   type ServerToClientEvents,
 } from "@vlives/game-contracts";
 import type { Server, Socket } from "socket.io";
+import { isAllowedOrigin } from "../config/env.js";
 import { SessionService } from "../sessions/session.service.js";
 
 @WebSocketGateway({
   namespace: SOCKET_NAMESPACES.overlay,
   cors: {
-    origin: ["http://localhost:3000", "http://localhost:5173"],
+    origin: (origin, callback) => {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+
+      callback(null, isAllowedOrigin(origin));
+    },
+  },
+  allowRequest: (
+    request: IncomingMessage,
+    callback: (error: string | null | undefined, success: boolean) => void,
+  ) => {
+    const origin = request.headers.origin;
+    callback(null, typeof origin === "string" && isAllowedOrigin(origin));
   },
 })
 export class OverlayGateway {

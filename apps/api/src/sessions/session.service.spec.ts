@@ -25,16 +25,12 @@ describe("SessionService", () => {
   it("prevents duplicate session IDs", () => {
     const service = new SessionService();
 
-    expect(() =>
-      service.createSession("phase-0-demo", "musical-chairs"),
-    ).toThrow(/already exists/);
+    expect(() => service.createSession("phase-0-demo", "musical-chairs")).toThrow(/already exists/);
   });
 
   it("rejects empty session IDs", () => {
     const service = new SessionService();
 
-    expect(() =>
-      service.createSession("   ", "musical-chairs"),
-    ).toThrow(/cannot be empty/);
+    expect(() => service.createSession("   ", "musical-chairs")).toThrow(/cannot be empty/);
   });
 });

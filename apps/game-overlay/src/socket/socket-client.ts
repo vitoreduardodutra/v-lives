@@ -12,10 +12,7 @@ import {
   type SessionHeartbeatPayload,
 } from "@vlives/game-contracts";
 
-export type OverlaySocket = Socket<
-  ServerToClientEvents,
-  ClientToServerEvents
->;
+export type OverlaySocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 export function createOverlaySocket(serverUrl: string): OverlaySocket {
   const serverOrigin = new URL(serverUrl).origin;
@@ -27,10 +24,7 @@ export function createOverlaySocket(serverUrl: string): OverlaySocket {
   });
 }
 
-export function pingOverlay(
-  socket: OverlaySocket,
-  timeoutMs = 5000,
-): Promise<HealthPingAck> {
+export function pingOverlay(socket: OverlaySocket, timeoutMs = 5000): Promise<HealthPingAck> {
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
       reject(new Error("Overlay WebSocket ping timed out."));

@@ -47,9 +47,7 @@ export function App() {
         .then((ack) => {
           if (!mounted) return;
 
-          setSessionStatus(
-            ack.ok ? `received: ${ack.sessionId}` : `error: ${ack.error}`,
-          );
+          setSessionStatus(ack.ok ? `received: ${ack.sessionId}` : `error: ${ack.error}`);
         })
         .catch(() => {
           if (mounted) {
@@ -103,13 +101,11 @@ export function App() {
       }}
     >
       <header style={{ textAlign: "center" }}>
-        <h1 style={{ margin: 0, fontSize: "1.5rem" }}>
-          {APP_NAME} — Game Overlay
-        </h1>
+        <h1 style={{ margin: 0, fontSize: "1.5rem" }}>{APP_NAME} — Game Overlay</h1>
 
         <p style={{ margin: "6px 0 0", color: "#a1a1aa", fontSize: "0.875rem" }}>
-          Namespace previsto: <code>{SOCKET_NAMESPACES.overlay}</code> •
-          Servidor: <code>{env.VITE_WS_URL}</code>
+          Namespace previsto: <code>{SOCKET_NAMESPACES.overlay}</code> • Servidor:{" "}
+          <code>{env.VITE_WS_URL}</code>
         </p>
       </header>
 

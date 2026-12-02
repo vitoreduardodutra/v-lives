@@ -1,70 +1,76 @@
 # Banco de Dados — PostgreSQL & Prisma ORM
 
-## Configuração na Fase 0
+## PostgreSQL e configuração do Prisma
 
-- **SGBD:** PostgreSQL 16 (`postgres:16-alpine`) provisionado via [docker-compose.yml](../docker-compose.yml).
-- **ORM:** Prisma (`7.10.1`) configurado com [prisma.config.ts](../prisma.config.ts) e [prisma/schema.prisma](../prisma/schema.prisma).
-- **Escopo atual:** apenas a estrutura inicial para futuras migrations e o modelo base mínimo `User` (`users`), sem implementar todo o domínio de negócio antecipadamente.
+- **Banco de dados:** PostgreSQL 16 (`postgres:16-alpine`) via [docker-compose.yml](../docker-compose.yml). O serviço `postgres` publica a porta local `5433` por padrão, exige `POSTGRES_PASSWORD` e possui volume persistente.
+- **ORM:** Prisma 7 (`7.10.1`).
+- **Configuração:** [prisma.config.ts](../prisma.config.ts), na raiz do repositório, carrega as variáveis do `.env`, define a URL de conexão e aponta para o schema e as migrations.
+- **Schema:** [prisma/schema.prisma](../prisma/schema.prisma).
+- **Migrations versionadas:** [prisma/migrations/](../prisma/migrations/).
+- **Prisma Client gerado:** `apps/api/src/database/generated/prisma`, conforme definido no generator do schema.
 
-## Entidades previstas para o domínio da V-Lives
+## Modelos implementados
 
-As entidades abaixo compõem o desenho planejado para implementação incremental a partir da Fase 1:
+O schema e as migrations atuais implementam `User`, `Account` e `Session`, além do enum `UserRole`.
 
-| Entidade             | Papel previsto no domínio                                                                                              | Fase prevista          |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| **User**             | Usuário administrador/criador que acessa o painel web.                                                                 | Fase 0 (base) / Fase 1 |
-| **Account**          | Vínculos de autenticação/provedores OAuth ou credenciais associadas ao `User`.                                         | Fase 1                 |
-| **StreamConnection** | Configuração e estado da conexão de live do criador (handle `@uniqueId`, provider selecionado).                        | Fase 2                 |
-| **GameSession**      | Instância de uma partida executada durante uma transmissão (`gameType`, `status`, timestamps).                         | Fase 3                 |
-| **Player**           | Participante registrado em uma `GameSession` (identificador do espectador no TikTok, nome exibido, estado na partida). | Fase 3                 |
-| **GameSettings**     | Parâmetros configuráveis por criador/jogo (ex.: número máximo de jogadores, duração de rodada).                        | Fase 3                 |
-| **GiftMapping**      | Mapeamento de presentes do TikTok (ID/nome/valor) para ações ou vantagens dentro de um jogo.                           | Fase 4                 |
-| **GameEvent**        | Registro auditável de eventos relevantes ocorridos em uma `GameSession` (entrada, eliminação, presente).               | Fase 3 / Fase 4        |
+### User
 
-## Diretrizes para migrations futuras
+Mapeado para a tabela `users`. Possui `id` como chave primária gerada com `cuid()`, `email` único, `name` opcional, `role` com valor padrão `USER` e timestamps `createdAt` e `updatedAt`. Um usuário pode ter várias contas (`Account`) e sessões (`Session`).
 
-1. Não criar relacionamentos especulativos antes da definição funcional da respectiva fase.
-2. Toda alteração no `prisma/schema.prisma` deve ser acompanhada de migration nomeada (`pnpm db:migrate --name <descricao>`) e atualização deste documento.
-3. Os artefatos gerados em `prisma/generated/` são ignorados pelo Git e gerados via `pnpm db:generate`.
+### Account
 
-## Fase 1 - Usuários e autenticação
+Mapeado para `accounts`. Possui `id` como chave primária; cada conta pertence a um usuário e contém `provider`, `providerAccountId` e `passwordHash` opcional, além de timestamps.
 
-A Fase 1 introduz os modelos `User` e `Account`.
+- A combinação de `provider` e `providerAccountId` possui restrição de unicidade.
+- `userId` possui índice e chave estrangeira para `users`.
+- A exclusão do usuário remove as contas relacionadas em cascata.
+- Para o provedor `credentials`, `passwordHash` armazena o hash da senha; a senha original não é persistida.
+- O login implementado utiliza e-mail e senha; provedores externos ainda não estão integrados.
 
-- `User`: representa o usuário administrativo que acessa o painel.
-- `Account`: representa uma conta de autenticação vinculada a um usuário.
-- A combinação de `provider` e `providerAccountId` é única.
-- O campo `passwordHash` armazena o hash da senha para contas do provedor `credentials`. A senha original nunca deve ser persistida.
-- A relação entre `User` e `Account` utiliza exclusão em cascata.
-- O login inicial utiliza e-mail e senha. Provedores externos ficam preparados para implementação futura, sem integração nesta etapa.
+### Session
 
-A criação e alteração dessas entidades deve ser acompanhada de migrations versionadas.
-### Perfis de acesso
+Mapeado para `sessions`. Possui `id` como chave primária; cada sessão pertence a um usuário e contém `expiresAt`, `revokedAt` opcional e `createdAt`.
 
-O modelo `User` possui o campo `role`, com os seguintes valores:
+- Há índices em `(userId, revokedAt)` e `expiresAt`.
+- `userId` é chave estrangeira para `users`; a exclusão do usuário remove suas sessões em cascata.
+- A autenticação usa o ID da sessão no claim `jti` do JWT e verifica no PostgreSQL se a sessão existe, não expirou e não foi revogada.
+- O logout registra a revogação em `revokedAt`; a duração padrão da sessão é de sete dias.
 
-- `ADMIN`: acesso às funcionalidades administrativas internas da plataforma.
-- `USER`: acesso normal aos recursos disponibilizados aos usuários.
+### UserRole
 
-Novos cadastros recebem automaticamente o perfil `USER`.
-A atribuição de `ADMIN` é restrita ao processo seguro de inicialização
-administrativa ou a operações administrativas autorizadas.
+Enumeração usada pelo campo `User.role`, com os valores `ADMIN` e `USER`. Novos usuários recebem `USER` por padrão; a autorização é validada no backend.
 
-O perfil é validado no backend. A interface não é responsável por
-garantir a segurança das permissões.
+## Integração com NestJS
 
-### Sessões autenticadas
+`PrismaModule` registra e exporta `PrismaService`. O módulo da aplicação e o módulo de autenticação importam `PrismaModule`, permitindo injetar `PrismaService` nos serviços que acessam o banco.
 
-O modelo `Session` registra as sessões autenticadas dos usuários.
+`PrismaService` estende o `PrismaClient` gerado, cria um adapter `PrismaPg` de `@prisma/adapter-pg` com `DATABASE_URL` e conecta/desconecta ao inicializar e encerrar o módulo NestJS, respectivamente.
 
-- Cada sessão pertence a um `User`.
-- `expiresAt` determina a validade máxima da sessão.
-- `revokedAt` registra quando uma sessão foi revogada.
-- O JWT identifica a sessão pelo campo `jti`.
-- O backend valida a existência, a validade e a revogação da sessão no PostgreSQL.
-- O logout revoga a sessão no banco e limpa o cookie do cliente.
-- A duração padrão de uma sessão é de sete dias.
-- A exclusão de um usuário remove suas sessões em cascata.
+## Comandos e processo de migrations
 
-O token JWT, por si só, não garante uma sessão ativa: a sessão correspondente
-precisa existir e estar válida no banco de dados.
+Os scripts disponíveis na raiz são:
+
+| Comando                | Descrição                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `docker compose up -d` | Inicia o PostgreSQL local                                                     |
+| `pnpm db:validate`     | Valida o schema Prisma                                                        |
+| `pnpm db:generate`     | Gera o Prisma Client                                                          |
+| `pnpm db:migrate`      | Executa `prisma migrate dev` para criar/aplicar migrations em desenvolvimento |
+| `pnpm db:studio`       | Abre o Prisma Studio                                                          |
+
+Para alterar o banco, atualize `prisma/schema.prisma`, valide o schema, aplique a migration no ambiente local com `pnpm db:migrate` e gere o cliente com `pnpm db:generate`. As migrations resultantes ficam versionadas em `prisma/migrations/`. `prisma migrate dev` é destinado ao desenvolvimento; não é um comando de aplicação de migrations de produção.
+
+## Entidades planejadas
+
+As entidades abaixo **não existem no schema nem nas migrations atuais**. São previstas para implementação incremental nas fases correspondentes:
+
+| Entidade             | Finalidade planejada                                                                 | Fase prevista   |
+| -------------------- | ------------------------------------------------------------------------------------ | --------------- |
+| **StreamConnection** | Configuração e estado da conexão da live do criador e provider selecionado.          | Fase 2          |
+| **GameSession**      | Instância de uma partida executada durante uma transmissão.                          | Fase 3          |
+| **Player**           | Participante registrado em uma partida, com identificação e estado no jogo.          | Fase 3          |
+| **GameSettings**     | Parâmetros configuráveis por criador e jogo.                                         | Fase 3          |
+| **GiftMapping**      | Mapeamento de presentes do TikTok para ações ou vantagens dentro de um jogo.         | Fase 4          |
+| **GameEvent**        | Registro de eventos relevantes de uma partida, como entrada, eliminação ou presente. | Fase 3 / Fase 4 |
+
+Não criar modelos ou relacionamentos dessas entidades antes de suas responsabilidades e relações serem definidas na fase correspondente. Ao introduzir novos modelos ou alterar os existentes, manter o schema, as migrations versionadas e esta documentação coerentes.

@@ -7,3 +7,4 @@ prisma/generated/
 playwright-report/
 test-results/
 pnpm-lock.yaml
+apps/api/src/database/generated/

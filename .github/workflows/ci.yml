@@ -8,8 +8,38 @@ on:
 
 jobs:
   quality:
-    name: Lint, Typecheck, Tests & Build
+    name: Quality, Tests & Build
     runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: postgresql://vlives:vlives_ci_password@localhost:5432/vlives_ci?schema=public
+      E2E_DATABASE_URL: postgresql://vlives:vlives_ci_password@localhost:5432/vlives_ci?schema=public
+      SESSION_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      API_PORT: 3002
+      API_CORS_ORIGIN: http://localhost:3000,http://localhost:5173
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: http://localhost:3002
+      NEXT_PUBLIC_OVERLAY_URL: http://localhost:5173
+      OVERLAY_PORT: 5173
+      VITE_API_URL: http://localhost:3002
+      VITE_WS_URL: http://localhost:3002
+      TIKTOK_PROVIDER: mock
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: vlives
+          POSTGRES_PASSWORD: vlives_ci_password
+          POSTGRES_DB: vlives_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vlives -d vlives_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,8 +58,12 @@ jobs:
 
       - name: Generate Prisma Client
         run: pnpm db:generate
-        env:
-          DATABASE_URL: postgresql://vlives:ci_placeholder@localhost:5432/vlives_ci?schema=public
+
+      - name: Validate Prisma schema
+        run: pnpm db:validate
+
+      - name: Check formatting
+        run: pnpm format
 
       - name: Lint
         run: pnpm lint
@@ -43,5 +77,25 @@ jobs:
       - name: Integration tests
         run: pnpm test:integration
 
+      - name: Test coverage
+        run: pnpm test:coverage
+
       - name: Build
         run: pnpm build
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: pnpm test:e2e
+
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

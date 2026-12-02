@@ -1,5 +1,5 @@
 import * as argon2 from "argon2";
-import { jwtVerify } from "jose";
+import { SignJWT, jwtVerify } from "jose";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadApiEnv } from "../config/env.js";
 import type { PrismaService } from "../database/prisma.service.js";
@@ -38,7 +38,7 @@ const prismaMock = {
   session: {
     create: vi.fn(),
     findFirst: vi.fn(),
-    updateMany: vi.fn(),
+    updateMany: vi.fn<PrismaService["session"]["updateMany"]>(),
   },
 };
 
@@ -184,7 +184,65 @@ describe("AuthService", () => {
 
     await service.revokeSession(registration.token);
 
-    expect(prismaMock.session.updateMany).toHaveBeenCalledOnce();
+    const updateArgs = prismaMock.session.updateMany.mock.calls[0]?.[0];
+
+    expect(updateArgs?.where).toEqual({
+      id: "session-test-123",
+      revokedAt: null,
+    });
+    expect(updateArgs?.data.revokedAt).toBeInstanceOf(Date);
+  });
+
+  it("treats an invalid token as an idempotent logout without querying Prisma", async () => {
+    await expect(service.revokeSession("token-invalido")).resolves.toBeUndefined();
+
+    expect(prismaMock.session.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("does not query Prisma for an expired token", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const expiredToken = await new SignJWT({})
+      .setProtectedHeader({ alg: "HS256" })
+      .setSubject(fakeUser.id)
+      .setJti("expired-session-123")
+      .setIssuedAt(now - 120)
+      .setExpirationTime(now - 60)
+      .sign(Buffer.from(SESSION_SECRET, "hex"));
+
+    await expect(service.revokeSession(expiredToken)).resolves.toBeUndefined();
+
+    expect(prismaMock.session.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("propagates Prisma errors while revoking a valid session", async () => {
+    const registration = await service.register({
+      name: "Usuário Teste",
+      email: fakeUser.email,
+      password: TEST_PASSWORD,
+    });
+    const databaseError = new Error("Database unavailable.");
+    prismaMock.session.updateMany.mockRejectedValueOnce(databaseError);
+
+    await expect(service.revokeSession(registration.token)).rejects.toBe(databaseError);
+  });
+
+  it("treats a missing or already revoked session as an idempotent logout", async () => {
+    const registration = await service.register({
+      name: "Usuário Teste",
+      email: fakeUser.email,
+      password: TEST_PASSWORD,
+    });
+    prismaMock.session.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    await expect(service.revokeSession(registration.token)).resolves.toBeUndefined();
+
+    const updateArgs = prismaMock.session.updateMany.mock.calls[0]?.[0];
+
+    expect(updateArgs?.where).toEqual({
+      id: "session-test-123",
+      revokedAt: null,
+    });
+    expect(updateArgs?.data.revokedAt).toBeInstanceOf(Date);
   });
 
   it("rejects a token after its session has been revoked", async () => {

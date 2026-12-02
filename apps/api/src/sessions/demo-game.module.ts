@@ -1,11 +1,5 @@
-﻿import type {
-  GameSessionSnapshot,
-  NormalizedStreamEvent,
-} from "@vlives/game-contracts";
-import type {
-  GameModuleContext,
-  IGameModule,
-} from "@vlives/game-engine";
+﻿import type { GameSessionSnapshot, NormalizedStreamEvent } from "@vlives/game-contracts";
+import type { GameModuleContext, IGameModule } from "@vlives/game-engine";
 
 interface DemoGameState {
   playerCount: number;
@@ -29,20 +23,14 @@ export const demoGameModule: IGameModule<DemoGameState> = {
     };
   },
 
-  handleInteraction(
-    state: DemoGameState,
-    event: NormalizedStreamEvent,
-  ): DemoGameState {
+  handleInteraction(state: DemoGameState, event: NormalizedStreamEvent): DemoGameState {
     return {
       ...state,
       updatedAt: event.timestamp,
     };
   },
 
-  getSnapshot(
-    state: DemoGameState,
-    context: GameModuleContext,
-  ): GameSessionSnapshot {
+  getSnapshot(state: DemoGameState, context: GameModuleContext): GameSessionSnapshot {
     return {
       sessionId: context.sessionId,
       gameType: "musical-chairs",

@@ -1,4 +1,21 @@
+import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
+import "dotenv/config";
 import { defineConfig, devices } from "@playwright/test";
+
+const e2eDatabaseUrl = process.env["E2E_DATABASE_URL"];
+
+if (!e2eDatabaseUrl) {
+  throw new Error("E2E_DATABASE_URL must point to a dedicated E2E database.");
+}
+
+execFileSync(
+  process.execPath,
+  [resolve(process.cwd(), "tests/e2e/database-user.mjs"), "validate-url"],
+  { stdio: "inherit" },
+);
+
+process.env["DATABASE_URL"] = e2eDatabaseUrl;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -18,9 +35,12 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "pnpm --filter @vlives/api start",
+      command: "pnpm exec prisma migrate deploy && pnpm --filter @vlives/api start",
       url: "http://localhost:3002/health",
-      reuseExistingServer: !process.env["CI"],
+      env: {
+        DATABASE_URL: e2eDatabaseUrl,
+      },
+      reuseExistingServer: false,
       timeout: 60_000,
     },
     {

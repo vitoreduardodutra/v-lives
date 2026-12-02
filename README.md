@@ -8,19 +8,23 @@ A **V-Lives** conecta eventos de uma transmissão ao vivo (comentários, present
 
 ## Objetivo
 
-Construir uma plataforma modular, confiável e extensível para execução de jogos interativos em lives do TikTok, iniciando pela **Dança das Cadeiras (Musical Chairs)** nas próximas fases e permitindo adicionar novos jogos sem reconstruir o núcleo do sistema.
+Construir uma plataforma modular, confiável e extensível para jogos interativos em transmissões ao vivo no TikTok. A **Dança das Cadeiras (Musical Chairs)** é o primeiro jogo planejado; novos jogos devem poder ser adicionados sem reconstruir o núcleo da plataforma.
 
-## Funcionalidades planejadas
+## Funcionalidades implementadas
 
-- Autenticação e gestão de contas de criadores.
-- Conexão desacoplada com transmissões do TikTok por meio de múltiplos providers.
-- Painel administrativo web para gerenciamento de partidas, regras e mapeamento de presentes.
-- Motor de jogos independente de transporte (`@vlives/game-engine`).
-- Overlay gráfico em tempo real (`apps/game-overlay`) compatível com OBS Studio e TikTok LIVE Studio.
-- Sincronização de estado via WebSockets (Socket.IO).
-- Histórico de sessões, jogadores e eventos persistido em PostgreSQL.
+- Cadastro, login, logout e consulta da sessão autenticada, com sessões de autenticação persistidas no PostgreSQL via Prisma.
+- Proteção de rotas autenticadas no painel e endpoint administrativo protegido por perfil de acesso.
+- Estrutura inicial do motor de jogos, contratos compartilhados, gateway Socket.IO e overlay demonstrativo.
 
-> **Estado atual:** **Fase 0 — Fundação e Estruturação do Projeto**. Somente a base técnica, contratos iniciais, aplicações mínimas, documentação e testes de fundação estão implementados.
+> **Estado atual:** a **Fase 0 — Fundação e Estruturação do Projeto** está concluída. A **Fase 1 — Autenticação, Banco Inicial e Painel Base** está em consolidação; sua implementação e validações técnicas locais foram realizadas, mas a revisão final e correções da auditoria ainda estão em andamento. A Fase 1 não está oficialmente encerrada.
+
+### Limitações atuais
+
+- A sessão `phase-0-demo` do overlay é mantida em memória e não representa uma partida persistida. As sessões de autenticação dos usuários, por outro lado, são persistidas no banco.
+- A gestão completa de partidas ainda não está implementada.
+- A integração real com transmissões do TikTok ainda não está implementada.
+- As regras completas da Dança das Cadeiras ainda não estão implementadas.
+- A sincronização de snapshots reais do estado das partidas ainda não está implementada.
 
 ## Stack tecnológica
 
@@ -64,31 +68,38 @@ Mais detalhes em [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 - **Docker & Docker Compose:** para subir o banco PostgreSQL local
 - **Git**
 
-## Instalação
+## Instalação e configuração
 
-```bash
+O procedimento completo de configuração do ambiente, PostgreSQL, Prisma e migrations está em [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md). Os passos iniciais no PowerShell são:
+
+```powershell
 # 1. Instalar dependências do monorepo
 pnpm install
 
-# 2. Copiar variáveis de ambiente de exemplo
-cp .env.example .env
-
-# 3. Gerar o client do Prisma
-pnpm db:generate
+# 2. Criar .env somente se ainda não existir; preservar o arquivo existente
+if (-not (Test-Path -LiteralPath '.env')) {
+  Copy-Item -LiteralPath '.env.example' -Destination '.env' -NoClobber
+} else {
+  Write-Output '.env já existe e não será sobrescrito.'
+}
 ```
 
 ## Execução
 
 ### Banco de dados local (PostgreSQL)
 
-```bash
+Após configurar as variáveis do `.env` conforme [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md), inicie o PostgreSQL:
+
+```powershell
 docker compose up -d
 ```
 
+O PostgreSQL fica disponível na porta `5433` do host e `5432` dentro do container. Valide o schema, gere o Prisma Client e aplique as migrations conforme a ordem indicada no guia de desenvolvimento.
+
 ### Aplicações em desenvolvimento
 
-```bash
-# Subir web (3000), api (3001) e game-overlay (5173) em paralelo via Turborepo
+```powershell
+# Subir web (3000), API (3002) e game-overlay (5173) em paralelo via Turborepo
 pnpm dev
 ```
 
@@ -100,13 +111,13 @@ Endereços padrão em desenvolvimento:
 
 ### Build de produção
 
-```bash
+```powershell
 pnpm build
 ```
 
 ## Testes e qualidade
 
-```bash
+```powershell
 # Lint em todo o monorepo
 pnpm lint
 

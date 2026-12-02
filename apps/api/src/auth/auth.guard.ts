@@ -6,12 +6,9 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import type { Request } from "express";
-import { loadApiEnv } from "../config/env.js";
+import { isAllowedOrigin } from "../config/env.js";
 import { AuthService } from "./auth.service.js";
-import {
-  SESSION_COOKIE,
-  type AuthenticatedRequest,
-} from "./auth.types.js";
+import { SESSION_COOKIE, type AuthenticatedRequest } from "./auth.types.js";
 
 @Injectable()
 export class SessionAuthGuard implements CanActivate {
@@ -22,13 +19,13 @@ export class SessionAuthGuard implements CanActivate {
     const token = request.cookies?.[SESSION_COOKIE];
 
     if (typeof token !== "string") {
-      throw new UnauthorizedException("Autenticação necessária.");
+      throw new UnauthorizedException("Autenticacao necessaria.");
     }
 
     const user = await this.authService.getSessionUser(token);
 
     if (!user) {
-      throw new UnauthorizedException("Sessão inválida ou expirada.");
+      throw new UnauthorizedException("Sessao invalida ou expirada.");
     }
 
     request.user = user;
@@ -56,15 +53,11 @@ export class TrustedOriginGuard implements CanActivate {
     const origin = request.headers.origin;
 
     if (typeof origin !== "string") {
-      throw new ForbiddenException("Origem da requisição não informada.");
+      throw new ForbiddenException("Origem da requisicao nao informada.");
     }
 
-    const allowedOrigins = loadApiEnv().API_CORS_ORIGIN
-      .split(",")
-      .map((value) => value.trim());
-
-    if (!allowedOrigins.includes(origin)) {
-      throw new ForbiddenException("Origem da requisição não permitida.");
+    if (!isAllowedOrigin(origin)) {
+      throw new ForbiddenException("Origem da requisicao nao permitida.");
     }
 
     return true;
